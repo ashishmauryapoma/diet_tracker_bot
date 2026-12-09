@@ -169,7 +169,10 @@ class GroqNutritionClient:
         max_retries: int = 3,
         backoff_seconds: float = 2.0,
     ) -> None:
-        self._client = genai.Client(api_key=api_key)
+        self._client = genai.Client(
+            api_key=api_key,
+            http_options={"api_version": "v1beta"},
+        )
         self._model_name = model
         self._max_retries = max_retries
         self._backoff_seconds = backoff_seconds
