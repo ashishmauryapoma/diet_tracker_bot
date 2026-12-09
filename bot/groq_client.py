@@ -19,7 +19,8 @@ import re
 from datetime import datetime
 from typing import Any
 
-import google.generativeai as genai
+from google import genai
+from google.genai import types
 from tenacity import (
     AsyncRetrying,
     retry_if_exception_type,
@@ -168,7 +169,7 @@ class GroqNutritionClient:
         max_retries: int = 3,
         backoff_seconds: float = 2.0,
     ) -> None:
-        genai.configure(api_key=api_key)
+        self._client = genai.Client(api_key=api_key)
         self._model_name = model
         self._max_retries = max_retries
         self._backoff_seconds = backoff_seconds
@@ -177,16 +178,13 @@ class GroqNutritionClient:
         return AsyncRetrying(
             stop=stop_after_attempt(self._max_retries),
             wait=wait_exponential(multiplier=self._backoff_seconds, min=1, max=30),
-            retry=retry_if_exception_type(
-                (Exception,)
-            ),
+            retry=retry_if_exception_type((Exception,)),
             reraise=True,
         )
 
     @staticmethod
     def _extract_json(text: str) -> dict[str, Any]:
         """Strip markdown fences if present and parse the JSON object."""
-        # Remove ```json ... ``` or ``` ... ``` wrappers Gemini sometimes adds
         clean = re.sub(r"^```(?:json)?\s*", "", text.strip(), flags=re.IGNORECASE)
         clean = re.sub(r"\s*```$", "", clean)
         return json.loads(clean)
@@ -199,14 +197,17 @@ class GroqNutritionClient:
             async for attempt in self._retryer():
                 with attempt:
                     logger.debug("Calling Gemini model=%s", self._model_name)
-                    model = genai.GenerativeModel(
-                        model_name=self._model_name,
-                        generation_config=genai.GenerationConfig(
+                    response = await self._client.aio.models.generate_content(
+                        model=self._model_name,
+                        contents=full_prompt,
+                        config=types.GenerateContentConfig(
                             temperature=0.2,
                             max_output_tokens=800,
+                            thinking_config=types.ThinkingConfig(
+                                thinking_level="minimal"
+                            ),
                         ),
                     )
-                    response = await model.generate_content_async(full_prompt)
                     content = response.text
                     if not content:
                         raise GroqAnalysisError("Gemini returned an empty response.")
@@ -242,13 +243,13 @@ class GroqNutritionClient:
             return NutritionInfo.from_groq_json(data, original_text=text, logged_at=logged_at)
         except ValidationError:
             logger.error(
-                "Groq returned invalid nutrition data for input %r: %s", text, data
+                "Gemini returned invalid nutrition data for input %r: %s", text, data
             )
             raise
 
     async def detect_water_intake(self, text: str) -> tuple[bool, int]:
         """
-        Ask Groq whether a plain-text message is about drinking water.
+        Ask Gemini whether a plain-text message is about drinking water.
 
         Returns:
             (is_water, amount_ml) — e.g. (True, 500) or (False, 0).
@@ -263,7 +264,6 @@ class GroqNutritionClient:
         try:
             data = await self._chat_json(WATER_INTENT_SYSTEM_PROMPT, text)
         except GroqAnalysisError:
-            # If AI fails, fall back gracefully — treat as not water
             return False, 0
 
         is_water = bool(data.get("is_water", False))
@@ -291,7 +291,6 @@ class GroqNutritionClient:
             intent = str(data.get("intent", "food")).lower()
             return intent if intent in ("water", "food", "unknown") else "food"
         except GroqAnalysisError:
-            # On failure, assume food so we don't silently drop entries
             return "food"
 
     async def analyze_day(

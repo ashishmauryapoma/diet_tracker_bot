@@ -1,8 +1,13 @@
 # Telegram bot framework — [job-queue] adds APScheduler for reminders.
 python-telegram-bot[webhooks,job-queue]>=22.8
 
+<<<<<<< HEAD
 # Google Gemini AI SDK (async) — nutrition analysis + daily coaching.
-google-generativeai>=0.8.0
+google-genai>=1.0.0
+=======
+# Groq AI SDK (async) — nutrition analysis + daily coaching.
+groq>=0.31.0
+>>>>>>> 1609f49104667db6a1b5422c94cf7d5a74929f93
 
 # Google Sheets access (no JSON file — uses service_account_info dict).
 gspread>=6.1.0
