@@ -107,15 +107,9 @@ class Config:
     webhook_port: int
     webhook_path: str
 
-<<<<<<< HEAD
     # Gemini AI
     gemini_api_key: str
     gemini_model: str
-=======
-    # Groq AI
-    groq_api_key: str
-    groq_model: str
->>>>>>> 1609f49104667db6a1b5422c94cf7d5a74929f93
 
     # Google Sheets — individual service-account fields (no JSON file)
     google_project_id: str
@@ -246,15 +240,9 @@ def load_config() -> Config:
         webhook_port=_get_optional_int("PORT", 8443),
         webhook_path=_get_optional("WEBHOOK_PATH", "webhook"),
 
-<<<<<<< HEAD
         # Gemini
         gemini_api_key=_get_required("GEMINI_API_KEY"),
         gemini_model=_get_optional("GEMINI_MODEL", "gemini-3.1-flash-lite-preview"),
-=======
-        # Groq
-        groq_api_key=_get_required("GROQ_API_KEY"),
-        groq_model=_get_optional("GROQ_MODEL", "llama-3.3-70b-versatile"),
->>>>>>> 1609f49104667db6a1b5422c94cf7d5a74929f93
 
         # Google service account (inline — no JSON file)
         google_project_id=_get_required("GOOGLE_PROJECT_ID"),
